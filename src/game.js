@@ -107,7 +107,7 @@ function loadLevel(index) {
     wasErupting: false,
   }));
 
-  switchStates = (level.switches || []).map((s) => ({ ...s, active: false }));
+  switchStates = (level.switches || []).map((s) => ({ ...s, active: false, cooldown: 0 }));
   doorStates = (level.doors || []).map((d) => ({ ...d, open: false }));
 
   hudEl.classList.remove("hidden");
@@ -445,15 +445,21 @@ function update(dt) {
     return;
   }
 
-  // Mechanical Room Switches
+  // Mechanical Room Switches (Doors & Friction Relays)
   for (const sw of switchStates) {
-    if (
-      !sw.active &&
+    if (sw.cooldown > 0) sw.cooldown = Math.max(0, sw.cooldown - dt);
+    const touching =
       player.x + PLAYER_W > sw.x &&
       player.x < sw.x + sw.w &&
       player.y + PLAYER_H >= sw.y &&
-      player.y <= sw.y + sw.h + 6
-    ) {
+      player.y <= sw.y + sw.h + 6;
+
+    if (touching && sw.type === "friction" && sw.cooldown <= 0) {
+      sw.cooldown = 1.1;
+      sw.active = !sw.active;
+      toggleFriction();
+      spawnBurst(sw.x + sw.w / 2, sw.y, zeroFriction ? "#38bdf8" : "#f59e0b", 12);
+    } else if (touching && !sw.active && sw.type !== "friction") {
       sw.active = true;
       const door = doorStates.find((d) => d.id === sw.doorId);
       if (door) door.open = true;
@@ -683,7 +689,11 @@ function render() {
 
   // Mechanical Switches & Bulkhead Doors
   for (const sw of switchStates) {
-    ctx.fillStyle = sw.active ? "#34d399" : "#f59e0b";
+    if (sw.type === "friction") {
+      ctx.fillStyle = zeroFriction ? "#38bdf8" : "#f59e0b";
+    } else {
+      ctx.fillStyle = sw.active ? "#34d399" : "#f59e0b";
+    }
     ctx.fillRect(sw.x, sw.y, sw.w, sw.h);
   }
   for (const door of doorStates) {

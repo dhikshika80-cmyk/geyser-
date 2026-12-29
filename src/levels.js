@@ -53,6 +53,7 @@ export const LEVELS = [
     exit: { x: 2290, y: 170, w: 54, h: 80 },
     switches: [
       { id: "sw-1", x: 540, y: 298, w: 28, h: 12, doorId: "door-1", label: "Chamber I Bulkhead" },
+      { id: "sw-f1", x: 1180, y: 298, w: 28, h: 12, type: "friction", label: "Chamber II Friction Relay" },
       { id: "sw-2", x: 1470, y: 208, w: 28, h: 12, doorId: "door-2", label: "Chamber II Bulkhead" },
     ],
     doors: [
