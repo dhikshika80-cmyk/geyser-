@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1682: Geyser Aperture</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="hud" class="hidden">
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">BASIN</span>
+          <span id="hud-level" class="hud-value">1 / 2</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">SILHOUETTES</span>
+          <span id="hud-captures" class="hud-value">0 / 3</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">FRICTION [F]</span>
+          <span id="hud-friction" class="hud-value friction-high">HIGH</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="light-meter-wrap">
+          <div class="light-meter-header">
+            <span class="hud-label">AVAILABLE LIGHT</span>
+            <span id="hud-light-pct" class="hud-value">100%</span>
+          </div>
+          <div class="light-bar-bg">
+            <div id="hud-light-bar" class="light-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">IRIS FOCUS [Q / E]</span>
+          <span id="hud-iris" class="hud-value">--</span>
+        </div>
+        <button id="btn-mute" class="hud-btn" title="Toggle Audio">SFX: ON</button>
+        <button id="btn-restart" class="hud-btn" title="Restart Level [R]">RESTART</button>
+      </div>
+    </header>
+
+    <main id="canvas-wrap">
+      <canvas id="game-canvas" width="1120" height="630"></canvas>
+
+      <!-- Title / Start Overlay -->
+      <div id="overlay-start" class="overlay">
+        <div class="overlay-card">
+          <div class="badge">GEOTHERMAL OPTICAL EXPEDITION</div>
+          <h1>G1682: GEYSER APERTURE</h1>
+          <p class="subtitle">
+            Traverse active geyser basins, toggle room friction states, dial iris shutter blades to razor-sharp focus, and capture silhouettes before the daylight fades.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</div>
+            <div><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> Jump</div>
+            <div><kbd>F</kbd> / <kbd>Shift</kbd> Toggle High / Zero Friction</div>
+            <div><kbd>Q</kbd><kbd>E</kbd> Adjust Iris Shutter Blades</div>
+            <div><kbd>C</kbd> / <kbd>Enter</kbd> Capture Sharp Silhouette</div>
+            <div><kbd>R</kbd> Restart Basin</div>
+          </div>
+          <button id="btn-start" class="primary-btn">ENTER BASIN 01</button>
+        </div>
+      </div>
+
+      <!-- Level Transition Overlay -->
+      <div id="overlay-level" class="overlay hidden">
+        <div class="overlay-card">
+          <div class="badge success">BASIN SURVEYED</div>
+          <h2 id="level-clear-title">BASIN 01 COMPLETE</h2>
+          <p id="level-clear-desc" class="subtitle"></p>
+          <button id="btn-next-level" class="primary-btn">PROCEED TO BASIN 02</button>
+        </div>
+      </div>
+
+      <!-- Win / Lose Overlay -->
+      <div id="overlay-end" class="overlay hidden">
+        <div class="overlay-card">
+          <div id="end-badge" class="badge">EXPEDITION ENDED</div>
+          <h2 id="end-title">SIGNAL LOST</h2>
+          <p id="end-desc" class="subtitle"></p>
+          <div id="end-stats" class="stats-row"></div>
+          <button id="btn-retry" class="primary-btn">RETRY EXPEDITION</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
