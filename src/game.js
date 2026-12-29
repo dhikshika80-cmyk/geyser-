@@ -618,40 +618,57 @@ function render() {
     ctx.lineTo(rig.x + 14, rig.y + 45);
     ctx.stroke();
 
+    // Outer mechanical bezel
     ctx.fillStyle = "#0f172a";
     ctx.beginPath();
-    ctx.arc(rig.x, rig.y, 20, 0, Math.PI * 2);
+    ctx.arc(rig.x, rig.y, 24, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Silhouette inside viewfinder
+    // Aperture size indicator arc
+    ctx.strokeStyle = rig.captured ? "#34d399" : sharp ? "#34d399" : "#f59e0b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(rig.x, rig.y, 27, -Math.PI / 2, -Math.PI / 2 + rig.iris * Math.PI * 2);
+    ctx.stroke();
+
+    // Silhouette inside viewfinder (clipped to current iris opening)
+    const openRadius = 4 + rig.iris * 16;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(rig.x, rig.y, openRadius, 0, Math.PI * 2);
+    ctx.clip();
     const blurAmt = rig.captured ? 0 : Math.min(8, Math.abs(rig.iris - rig.targetIris) * 24);
     drawSilhouetteShape(rig.x, rig.y, rig.silhouette, rig.captured ? "#34d399" : "#e2e8f0", blurAmt);
+    ctx.restore();
 
-    // Iris shutter blades ring
+    // Animated circular iris shutter blades (open/close with rig.iris)
     ctx.save();
     ctx.translate(rig.x, rig.y);
-    ctx.rotate(rig.iris * Math.PI * 2);
+    ctx.rotate(rig.iris * Math.PI * 1.5);
     ctx.strokeStyle = rig.captured ? "#34d399" : sharp ? "#34d399" : "#f59e0b";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 6; i++) {
-      ctx.rotate(Math.PI / 3);
+    ctx.lineWidth = 2.2;
+    const bladeCount = 8;
+    for (let i = 0; i < bladeCount; i++) {
+      ctx.rotate((Math.PI * 2) / bladeCount);
       ctx.beginPath();
-      ctx.moveTo(10, -14);
-      ctx.lineTo(18, 4);
+      ctx.moveTo(openRadius * 0.75, -18);
+      ctx.lineTo(openRadius * 0.95, 10);
       ctx.stroke();
     }
     ctx.restore();
 
-    // Prompt when near
+    // Aperture size & interaction prompt
     if (isNear && !rig.captured) {
       ctx.fillStyle = sharp ? "#34d399" : "#f59e0b";
       ctx.font = "bold 12px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(
-        sharp ? "[C] CAPTURE SHARP SILHOUETTE" : "[Q / E] ADJUST IRIS BLADES",
+        sharp
+          ? `IRIS ${Math.round(rig.iris * 100)}% [SHARP] — [C] CAPTURE`
+          : `IRIS ${Math.round(rig.iris * 100)}% — [Q / E] OPEN/CLOSE`,
         rig.x,
-        rig.y - 32
+        rig.y - 36
       );
     }
   }
