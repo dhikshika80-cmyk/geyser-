@@ -706,11 +706,32 @@ function render() {
     }
   }
 
-  // Geothermal Vents & Eruption Plumes
+  // Geothermal Vents, Pressure Meters & Eruption Plumes
   for (const v of ventStates) {
     // Vent nozzle
     ctx.fillStyle = v.state === "warning" ? "#f59e0b" : v.state === "erupting" ? "#f43f5e" : "#334155";
     ctx.fillRect(v.x, v.y - 10, v.w, 10);
+
+    // Per-vent pressure meter bar
+    const dormantDur = v.cycle - v.warnDur - v.eruptDur;
+    const pressureRatio =
+      v.state === "erupting"
+        ? 1
+        : Math.min(1, v.timer / Math.max(0.1, dormantDur + v.warnDur));
+    const barW = v.w;
+    ctx.fillStyle = "rgba(11, 15, 20, 0.85)";
+    ctx.fillRect(v.x, v.y + 4, barW, 5);
+    ctx.fillStyle =
+      v.state === "erupting" ? "#f43f5e" : v.state === "warning" ? "#f59e0b" : "#38bdf8";
+    ctx.fillRect(v.x, v.y + 4, barW * pressureRatio, 5);
+
+    // Warning indicator above vent
+    if (v.state === "warning") {
+      ctx.fillStyle = "#f59e0b";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚠ PRESSURE", v.x + v.w / 2, v.y - 18);
+    }
 
     if (v.state === "erupting") {
       const plumeGrad = ctx.createLinearGradient(v.x, v.y, v.x, v.y - v.plumeHeight);
