@@ -671,6 +671,14 @@ function render() {
     // Top surface indicates friction state
     ctx.fillStyle = zeroFriction ? "#38bdf8" : "#f59e0b";
     ctx.fillRect(plat.x, plat.y, plat.w, 4);
+
+    // High-friction grip treads for clear visual feedback
+    if (!zeroFriction) {
+      ctx.fillStyle = "rgba(11, 15, 20, 0.55)";
+      for (let tx = plat.x + 8; tx < plat.x + plat.w - 6; tx += 14) {
+        ctx.fillRect(tx, plat.y, 5, 3);
+      }
+    }
   }
 
   // Mechanical Switches & Bulkhead Doors
@@ -881,6 +889,23 @@ function render() {
     ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
+
+  // On-canvas room friction indicator pill
+  ctx.save();
+  ctx.fillStyle = "rgba(11, 15, 20, 0.78)";
+  ctx.strokeStyle = zeroFriction ? "#38bdf8" : "#f59e0b";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(16, 16, 210, 28);
+  ctx.strokeRect(16, 16, 210, 28);
+  ctx.fillStyle = zeroFriction ? "#38bdf8" : "#f59e0b";
+  ctx.font = "bold 11px Segoe UI, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(
+    zeroFriction ? "ROOM: ZERO-FRICTION (GLIDE)" : "ROOM: HIGH-FRICTION (GRIP)",
+    26,
+    34
+  );
+  ctx.restore();
 
   // Status Banner
   if (statusBanner.timer > 0) {
