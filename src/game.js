@@ -7,11 +7,14 @@ const ctx = canvas.getContext("2d");
 // HUD & Overlay elements
 const hudEl = document.getElementById("hud");
 const hudLevel = document.getElementById("hud-level");
+const hudHealth = document.getElementById("hud-health");
 const hudCaptures = document.getElementById("hud-captures");
+const hudScore = document.getElementById("hud-score");
 const hudFriction = document.getElementById("hud-friction");
 const hudLightPct = document.getElementById("hud-light-pct");
 const hudLightBar = document.getElementById("hud-light-bar");
 const hudIris = document.getElementById("hud-iris");
+const hudHazard = document.getElementById("hud-hazard");
 
 const overlayStart = document.getElementById("overlay-start");
 const overlayLevel = document.getElementById("overlay-level");
@@ -239,15 +242,19 @@ function completeLevel() {
 }
 
 function updateHUD() {
-  hudLevel.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
+  const roomNum = currentLevelIndex === 1 ? (player.x < 960 ? 1 : player.x < 1860 ? 2 : 3) : 1;
+  hudLevel.textContent = `${currentLevelIndex + 1} / ${LEVELS.length} · R${roomNum}`;
+  hudHealth.textContent = gameState === "end" && lightRemaining <= 0 ? "0%" : "100%";
+
   const capturedCount = rigStates.filter((r) => r.captured).length;
   hudCaptures.textContent = `${capturedCount} / ${rigStates.length}`;
+  hudScore.textContent = `${totalCapturesAllLevels * 500}`;
 
   hudFriction.textContent = zeroFriction ? "ZERO" : "HIGH";
   hudFriction.className = `hud-value ${zeroFriction ? "friction-zero" : "friction-high"}`;
 
   const pct = Math.max(0, Math.min(100, (lightRemaining / level.lightDuration) * 100));
-  hudLightPct.textContent = `${Math.ceil(pct)}%`;
+  hudLightPct.textContent = `${Math.ceil(lightRemaining)}s (${Math.ceil(pct)}%)`;
   hudLightBar.style.width = `${pct}%`;
 
   const nearest = getNearestRig();
@@ -258,18 +265,33 @@ function updateHUD() {
     );
     const sharp = err <= nearest.tolerance;
     const partial = !sharp && err <= nearest.tolerance * 2.4;
-    const fStop = (1.4 + (1 - nearest.iris) * 14).toFixed(1);
-    const distM = (2 + nearest.focus * 28).toFixed(1);
-    hudIris.textContent = sharp
-      ? `f/${fStop} · ${distM}m [SHARP]`
-      : partial
-      ? `f/${fStop} · ${distM}m [PARTIAL]`
-      : `f/${fStop} · ${distM}m [BLUR]`;
+    const sharpPct = Math.max(0, Math.min(100, Math.round((1 - Math.min(1, err * 2.2)) * 100)));
+    hudIris.textContent = `${nearest.label} · ${Math.round(nearest.iris * 100)}% / ${Math.round(nearest.focus * 100)}% (${sharpPct}%)`;
     hudIris.style.color = sharp ? "#34d399" : partial ? "#f59e0b" : "#f43f5e";
   } else {
     hudIris.textContent = "--";
     hudIris.style.color = "#8ea4b8";
   }
+
+  let maxPressure = 0;
+  let anyErupting = false;
+  let anyWarning = false;
+  for (const v of ventStates) {
+    const dormantDur = v.cycle - v.warnDur - v.eruptDur;
+    const p = v.state === "erupting" ? 100 : Math.min(100, Math.round((v.timer / Math.max(0.1, dormantDur + v.warnDur)) * 100));
+    if (p > maxPressure) maxPressure = p;
+    if (v.state === "erupting") anyErupting = true;
+    if (v.state === "warning") anyWarning = true;
+  }
+  const hazardText = anyErupting
+    ? "ERUPTION"
+    : anyWarning
+    ? "PRESSURE"
+    : lightRemaining <= 20
+    ? "LOW LIGHT"
+    : "CLEAR";
+  hudHazard.textContent = `${maxPressure}% · ${hazardText}`;
+  hudHazard.style.color = anyErupting || lightRemaining <= 10 ? "#f43f5e" : anyWarning || lightRemaining <= 20 ? "#f59e0b" : "#34d399";
 }
 
 function update(dt) {

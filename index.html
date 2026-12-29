@@ -11,12 +11,20 @@
     <header id="hud" class="hidden">
       <div class="hud-group">
         <div class="hud-card">
-          <span class="hud-label">BASIN</span>
-          <span id="hud-level" class="hud-value">1 / 2</span>
+          <span class="hud-label">LEVEL / ROOM</span>
+          <span id="hud-level" class="hud-value">1 / 2 · R1</span>
         </div>
         <div class="hud-card">
-          <span class="hud-label">SILHOUETTES</span>
-          <span id="hud-captures" class="hud-value">0 / 3</span>
+          <span class="hud-label">HEALTH</span>
+          <span id="hud-health" class="hud-value" style="color:#34d399">100%</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">CAPTURES</span>
+          <span id="hud-captures" class="hud-value">0 / 1</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
         </div>
         <div class="hud-card">
           <span class="hud-label">FRICTION [F]</span>
@@ -27,8 +35,8 @@
       <div class="hud-center">
         <div class="light-meter-wrap">
           <div class="light-meter-header">
-            <span class="hud-label">AVAILABLE LIGHT</span>
-            <span id="hud-light-pct" class="hud-value">100%</span>
+            <span class="hud-label">LIGHT REMAINING</span>
+            <span id="hud-light-pct" class="hud-value">95s (100%)</span>
           </div>
           <div class="light-bar-bg">
             <div id="hud-light-bar" class="light-bar-fill"></div>
@@ -38,8 +46,12 @@
 
       <div class="hud-group">
         <div class="hud-card">
-          <span class="hud-label">IRIS FOCUS [Q / E]</span>
+          <span class="hud-label">STATION / IRIS / FOCUS</span>
           <span id="hud-iris" class="hud-value">--</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">PRESSURE / HAZARD</span>
+          <span id="hud-hazard" class="hud-value">0% · CLEAR</span>
         </div>
         <button id="btn-mute" class="hud-btn" title="Toggle Audio">SFX: ON</button>
         <button id="btn-restart" class="hud-btn" title="Restart Level [R]">RESTART</button>
