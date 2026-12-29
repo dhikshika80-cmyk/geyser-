@@ -76,9 +76,13 @@ function loadLevel(index) {
     vx: 0,
     vy: 0,
     onGround: false,
+    wasOnGround: false,
     coyoteTimer: 0,
     jumpBuffer: 0,
     facing: 1,
+    scaleX: 1,
+    scaleY: 1,
+    runCycle: 0,
   };
 
   rigStates = level.rigs.map((r) => ({
@@ -302,6 +306,8 @@ function update(dt) {
     player.onGround = false;
     player.coyoteTimer = 0;
     player.jumpBuffer = 0;
+    player.scaleX = 0.82;
+    player.scaleY = 1.22;
     sound.jump();
   }
 
@@ -309,7 +315,7 @@ function update(dt) {
   player.vy += GRAVITY * dt;
   if (player.vy > 950) player.vy = 950;
 
-  // Move X
+  // Move X & resolve horizontal wall/platform collisions
   player.x += player.vx * dt;
   if (player.x < 0) {
     player.x = 0;
@@ -319,19 +325,57 @@ function update(dt) {
     player.x = level.worldWidth - PLAYER_W;
     player.vx = 0;
   }
+  for (const plat of level.platforms) {
+    if (
+      player.x + PLAYER_W > plat.x &&
+      player.x < plat.x + plat.w &&
+      player.y + PLAYER_H > plat.y + 4 &&
+      player.y < plat.y + plat.h - 2
+    ) {
+      if (player.vx > 0) {
+        player.x = plat.x - PLAYER_W;
+      } else if (player.vx < 0) {
+        player.x = plat.x + plat.w;
+      }
+      player.vx = 0;
+    }
+  }
 
-  // Move Y & Platform Collisions
-  const prevBottom = player.y + PLAYER_H;
+  // Move Y & resolve vertical platform/ground collisions
+  player.wasOnGround = player.onGround;
   player.y += player.vy * dt;
   player.onGround = false;
 
   for (const plat of level.platforms) {
-    const withinX = player.x + PLAYER_W > plat.x + 2 && player.x < plat.x + plat.w - 2;
-    if (withinX && player.vy >= 0 && prevBottom <= plat.y + 8 && player.y + PLAYER_H >= plat.y) {
-      player.y = plat.y - PLAYER_H;
-      player.vy = 0;
-      player.onGround = true;
+    if (
+      player.x + PLAYER_W > plat.x + 2 &&
+      player.x < plat.x + plat.w - 2 &&
+      player.y + PLAYER_H > plat.y &&
+      player.y < plat.y + plat.h
+    ) {
+      if (player.vy >= 0) {
+        player.y = plat.y - PLAYER_H;
+        player.vy = 0;
+        player.onGround = true;
+      } else if (player.vy < 0) {
+        player.y = plat.y + plat.h;
+        player.vy = 0;
+      }
     }
+  }
+
+  // Smooth landing squash & stretch animation
+  if (player.onGround && !player.wasOnGround) {
+    player.scaleX = 1.28;
+    player.scaleY = 0.74;
+    spawnBurst(player.x + PLAYER_W / 2, player.y + PLAYER_H, "#9e7b56", 5);
+  }
+  player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
+  player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
+  if (player.onGround && Math.abs(player.vx) > 20) {
+    player.runCycle += dt * 12;
+  } else {
+    player.runCycle = 0;
   }
 
   // Fall into boiling caldera
@@ -635,13 +679,20 @@ function render() {
   }
   ctx.globalAlpha = 1;
 
-  // Player
+  // Player with smooth squash/stretch landing & run bob
+  ctx.save();
+  const footX = player.x + PLAYER_W / 2;
+  const footY = player.y + PLAYER_H;
+  const bob = player.onGround ? Math.abs(Math.sin(player.runCycle)) * 2 : 0;
+  ctx.translate(footX, footY - bob);
+  ctx.scale(player.scaleX, player.scaleY);
   ctx.fillStyle = zeroFriction ? "#38bdf8" : "#f59e0b";
-  ctx.fillRect(player.x, player.y, PLAYER_W, PLAYER_H);
+  ctx.fillRect(-PLAYER_W / 2, -PLAYER_H, PLAYER_W, PLAYER_H);
   // Visor
   ctx.fillStyle = "#0b0f14";
-  const visorX = player.facing > 0 ? player.x + 14 : player.x + 4;
-  ctx.fillRect(visorX, player.y + 8, 10, 6);
+  const visorOffset = player.facing > 0 ? 2 : -12;
+  ctx.fillRect(visorOffset, -PLAYER_H + 8, 10, 6);
+  ctx.restore();
 
   ctx.restore();
 
