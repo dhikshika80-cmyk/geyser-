@@ -12,25 +12,29 @@ export const LEVELS = [
     exit: { x: 1290, y: 310, w: 58, h: 80 },
     platforms: [
       // Wide safe starting platform for learning movement & friction
-      { x: 0, y: 560, w: 520, h: 70 },
-      // Simple elevated stepping platforms
-      { x: 570, y: 495, w: 230, h: 24 },
-      { x: 850, y: 435, w: 240, h: 24 },
-      // Safe upper perch for the single aperture station
-      { x: 260, y: 430, w: 220, h: 22 },
-      // Exit platform
-      { x: 1140, y: 390, w: 310, h: 240 },
+      { x: 0, y: 560, w: 380, h: 70 },
+      // Small gap -> low stepping stone
+      { x: 440, y: 525, w: 150, h: 24 },
+      // Raised stone obstacle on the mid-platform to jump over
+      { x: 650, y: 485, w: 220, h: 24 },
+      { x: 745, y: 452, w: 34, h: 33 },
+      // Elevated aperture station perch (reachable from mid-platform)
+      { x: 430, y: 390, w: 190, h: 22 },
+      // Upper stepping platform with small gap
+      { x: 935, y: 430, w: 180, h: 24 },
+      // Final exit platform
+      { x: 1175, y: 380, w: 275, h: 250 },
     ],
     vents: [
-      // One gentle, slow-cycling vent between the second and third platforms
-      { x: 675, y: 495, w: 46, plumeHeight: 170, cycle: 7.0, phase: 0.5, warnDur: 1.6, eruptDur: 1.2 },
+      // One gentle, slow-cycling vent between the upper platform and exit
+      { x: 1005, y: 430, w: 46, plumeHeight: 165, cycle: 7.0, phase: 0.5, warnDur: 1.6, eruptDur: 1.2 },
     ],
     rigs: [
       {
         id: "rig-1a",
         label: "Basalt Spire",
-        x: 370,
-        y: 385,
+        x: 525,
+        y: 345,
         targetIris: 0.45,
         targetFocus: 0.50,
         tolerance: 0.1,
