@@ -58,6 +58,8 @@ let statusBanner = { text: "", timer: 0, color: "#38bdf8" };
 let particles = [];
 let rigStates = [];
 let ventStates = [];
+let switchStates = [];
+let doorStates = [];
 
 function showBanner(text, color = "#38bdf8", duration = 2.0) {
   statusBanner = { text, color, timer: duration };
@@ -104,6 +106,9 @@ function loadLevel(index) {
     state: "dormant", // dormant | warning | erupting
     wasErupting: false,
   }));
+
+  switchStates = (level.switches || []).map((s) => ({ ...s, active: false }));
+  doorStates = (level.doors || []).map((d) => ({ ...d, open: false }));
 
   hudEl.classList.remove("hidden");
   overlayStart.classList.add("hidden");
@@ -383,6 +388,19 @@ function update(dt) {
       player.vx = 0;
     }
   }
+  for (const door of doorStates) {
+    if (
+      !door.open &&
+      player.x + PLAYER_W > door.x &&
+      player.x < door.x + door.w &&
+      player.y + PLAYER_H > door.y &&
+      player.y < door.y + door.h
+    ) {
+      if (player.vx > 0) player.x = door.x - PLAYER_W;
+      else if (player.vx < 0) player.x = door.x + door.w;
+      player.vx = 0;
+    }
+  }
 
   // Move Y & resolve vertical platform/ground collisions
   player.wasOnGround = player.onGround;
@@ -425,6 +443,24 @@ function update(dt) {
   if (player.y > VIEW_H + 40) {
     endGame(false, "You slipped into the boiling caldera below the basin shelves.");
     return;
+  }
+
+  // Mechanical Room Switches
+  for (const sw of switchStates) {
+    if (
+      !sw.active &&
+      player.x + PLAYER_W > sw.x &&
+      player.x < sw.x + sw.w &&
+      player.y + PLAYER_H >= sw.y &&
+      player.y <= sw.y + sw.h + 6
+    ) {
+      sw.active = true;
+      const door = doorStates.find((d) => d.id === sw.doorId);
+      if (door) door.open = true;
+      sound.captureSuccess();
+      showBanner(`${sw.label} OPENED`, "#38bdf8", 1.8);
+      spawnBurst(sw.x + sw.w / 2, sw.y, "#38bdf8", 12);
+    }
   }
 
   // Update Eruption Pressure Cycles
@@ -594,10 +630,16 @@ function render() {
 
   const lightRatio = Math.max(0.12, lightRemaining / level.lightDuration);
 
-  // Sky gradient reacting to fading available light
+  // Sky gradient reacting to fading available light & level theme
+  const isCaldera = level.theme === "caldera";
   const skyGrad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-  skyGrad.addColorStop(0, `rgba(18, 32, 48, 1)`);
-  skyGrad.addColorStop(0.65, `rgba(${Math.round(35 * lightRatio)}, ${Math.round(48 * lightRatio)}, ${Math.round(62 * lightRatio)}, 1)`);
+  skyGrad.addColorStop(0, isCaldera ? "rgba(26, 12, 24, 1)" : "rgba(18, 32, 48, 1)");
+  skyGrad.addColorStop(
+    0.65,
+    isCaldera
+      ? `rgba(${Math.round(58 * lightRatio)}, ${Math.round(22 * lightRatio)}, ${Math.round(36 * lightRatio)}, 1)`
+      : `rgba(${Math.round(35 * lightRatio)}, ${Math.round(48 * lightRatio)}, ${Math.round(62 * lightRatio)}, 1)`
+  );
   skyGrad.addColorStop(1, "#090d12");
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -629,6 +671,21 @@ function render() {
     // Top surface indicates friction state
     ctx.fillStyle = zeroFriction ? "#38bdf8" : "#f59e0b";
     ctx.fillRect(plat.x, plat.y, plat.w, 4);
+  }
+
+  // Mechanical Switches & Bulkhead Doors
+  for (const sw of switchStates) {
+    ctx.fillStyle = sw.active ? "#34d399" : "#f59e0b";
+    ctx.fillRect(sw.x, sw.y, sw.w, sw.h);
+  }
+  for (const door of doorStates) {
+    if (!door.open) {
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(door.x, door.y, door.w, door.h);
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(door.x, door.y, door.w, door.h);
+    }
   }
 
   // Geothermal Vents & Eruption Plumes
