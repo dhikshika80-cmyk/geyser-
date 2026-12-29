@@ -215,10 +215,18 @@ function endGame(won, reason) {
 
 function completeLevel() {
   sound.levelClear();
+  spawnBurst(player.x + PLAYER_W / 2, player.y + PLAYER_H / 2, "#34d399", 28);
+  const timeLeft = Math.ceil(lightRemaining);
+  const captureCount = rigStates.filter((r) => r.captured).length;
+  const completionScore = captureCount * 500 + timeLeft * 15;
+
   if (currentLevelIndex + 1 < LEVELS.length) {
     gameState = "level_clear";
     levelClearTitle.textContent = `BASIN 0${currentLevelIndex + 1} COMPLETE`;
-    levelClearDesc.textContent = `All ${rigStates.length} silhouettes captured with ${Math.ceil(lightRemaining)}s of light remaining.`;
+    levelClearDesc.innerHTML = `
+      All <strong>${captureCount}</strong> silhouette(s) captured!<br/>
+      <strong>Completion Score:</strong> ${completionScore} pts &nbsp;|&nbsp; <strong>Remaining Time:</strong> ${timeLeft}s
+    `;
     overlayLevel.classList.remove("hidden");
   } else {
     endGame(true, "");
