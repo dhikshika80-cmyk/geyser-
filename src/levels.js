@@ -4,57 +4,37 @@
 export const LEVELS = [
   {
     id: 1,
-    name: "Basin 01: Lower Obsidian Shelf",
-    description: "Calibrate your first three vent-steam aperture rigs before dusk settles.",
-    worldWidth: 1950,
-    lightDuration: 75, // seconds before available light fades
-    spawn: { x: 70, y: 490 },
-    exit: { x: 1820, y: 200, w: 54, h: 80 },
+    name: "Basin 01: Calm Geothermal Shelf",
+    description: "A calm beginner basin. Practice movement, adjust the aperture rig, capture the silhouette, and reach the exit.",
+    worldWidth: 1450,
+    lightDuration: 95, // generous time for learning
+    spawn: { x: 80, y: 490 },
+    exit: { x: 1290, y: 310, w: 58, h: 80 },
     platforms: [
-      { x: 0, y: 560, w: 460, h: 70 },
-      { x: 520, y: 510, w: 260, h: 24 },
-      { x: 840, y: 450, w: 280, h: 24 },
-      { x: 1180, y: 390, w: 250, h: 24 },
-      { x: 1490, y: 320, w: 220, h: 24 },
-      { x: 1740, y: 280, w: 210, h: 350 },
-      // Upper bonus/vantage ledges
-      { x: 300, y: 410, w: 170, h: 20 },
-      { x: 640, y: 340, w: 170, h: 20 },
-      { x: 1030, y: 260, w: 180, h: 20 },
+      // Wide safe starting platform for learning movement & friction
+      { x: 0, y: 560, w: 520, h: 70 },
+      // Simple elevated stepping platforms
+      { x: 570, y: 495, w: 230, h: 24 },
+      { x: 850, y: 435, w: 240, h: 24 },
+      // Safe upper perch for the single aperture station
+      { x: 260, y: 430, w: 220, h: 22 },
+      // Exit platform
+      { x: 1140, y: 390, w: 310, h: 240 },
     ],
     vents: [
-      { x: 610, y: 510, w: 46, plumeHeight: 220, cycle: 5.5, phase: 0.4, warnDur: 1.3, eruptDur: 1.5 },
-      { x: 960, y: 450, w: 46, plumeHeight: 230, cycle: 5.0, phase: 2.2, warnDur: 1.2, eruptDur: 1.5 },
-      { x: 1300, y: 390, w: 46, plumeHeight: 240, cycle: 4.8, phase: 1.0, warnDur: 1.2, eruptDur: 1.4 },
-      { x: 1580, y: 320, w: 46, plumeHeight: 210, cycle: 5.2, phase: 3.1, warnDur: 1.2, eruptDur: 1.4 },
+      // One gentle, slow-cycling vent between the second and third platforms
+      { x: 675, y: 495, w: 46, plumeHeight: 170, cycle: 7.0, phase: 0.5, warnDur: 1.6, eruptDur: 1.2 },
     ],
     rigs: [
       {
         id: "rig-1a",
         label: "Basalt Spire",
-        x: 375,
-        y: 365,
-        targetIris: 0.34,
-        tolerance: 0.08,
+        x: 370,
+        y: 385,
+        targetIris: 0.45,
+        targetFocus: 0.50,
+        tolerance: 0.1,
         silhouette: "spire",
-      },
-      {
-        id: "rig-1b",
-        label: "Steam Heron",
-        x: 720,
-        y: 295,
-        targetIris: 0.68,
-        tolerance: 0.08,
-        silhouette: "heron",
-      },
-      {
-        id: "rig-1c",
-        label: "Geyser Crown",
-        x: 1115,
-        y: 215,
-        targetIris: 0.52,
-        tolerance: 0.08,
-        silhouette: "crown",
       },
     ],
   },
