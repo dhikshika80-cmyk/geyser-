@@ -52,6 +52,8 @@ let zeroFriction = false;
 let lightRemaining = 0;
 let cameraX = 0;
 let flashAlpha = 0;
+let warned20 = false;
+let warned10 = false;
 let statusBanner = { text: "", timer: 0, color: "#38bdf8" };
 let particles = [];
 let rigStates = [];
@@ -68,6 +70,8 @@ function loadLevel(index) {
   lightRemaining = level.lightDuration;
   cameraX = 0;
   flashAlpha = 0;
+  warned20 = false;
+  warned10 = false;
   particles = [];
 
   player = {
@@ -258,8 +262,16 @@ function updateHUD() {
 function update(dt) {
   if (gameState !== "playing") return;
 
-  // Light fade
+  // Light fade & countdown warnings
   lightRemaining -= dt;
+  if (lightRemaining <= 20 && !warned20) {
+    warned20 = true;
+    showBanner("LOW LIGHT WARNING: 20s REMAINING", "#f59e0b", 2.2);
+  }
+  if (lightRemaining <= 10 && !warned10) {
+    warned10 = true;
+    showBanner("CRITICAL LIGHT: 10s — CAPTURE SILHOUETTE NOW!", "#f43f5e", 2.5);
+  }
   if (lightRemaining <= 0) {
     lightRemaining = 0;
     updateHUD();
@@ -781,6 +793,23 @@ function render() {
   ctx.restore();
 
   ctx.restore();
+
+  // Atmospheric twilight vignette as light fades
+  if (lightRatio < 0.55) {
+    const darkness = Math.min(0.65, (0.55 - lightRatio) * 1.3);
+    const vig = ctx.createRadialGradient(
+      VIEW_W / 2,
+      VIEW_H / 2,
+      VIEW_W * 0.25,
+      VIEW_W / 2,
+      VIEW_H / 2,
+      VIEW_W * 0.72
+    );
+    vig.addColorStop(0, `rgba(6, 9, 14, ${darkness * 0.35})`);
+    vig.addColorStop(1, `rgba(6, 9, 14, ${darkness})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
 
   // Camera shutter flash
   if (flashAlpha > 0) {
