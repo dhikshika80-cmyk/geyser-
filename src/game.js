@@ -626,6 +626,35 @@ function render() {
     }
   }
 
+  // Environmental Objects & Cast Shadows for each Aperture Rig
+  for (const rig of rigStates) {
+    const objX = rig.x + 56;
+    const objY = rig.y + 32;
+    const shadowSkew = 0.65 + (1 - lightRatio) * 0.55;
+
+    // Cast shadow on the ground/backdrop
+    ctx.save();
+    ctx.translate(objX + 18, objY + 12);
+    ctx.transform(1, 0, shadowSkew, 0.38, 0, 0);
+    drawSilhouetteShape(
+      0,
+      0,
+      rig.silhouette,
+      `rgba(8, 12, 18, ${0.45 * lightRatio + 0.2})`,
+      0
+    );
+    ctx.restore();
+
+    // Physical environmental object casting the shadow
+    drawSilhouetteShape(
+      objX,
+      objY,
+      rig.silhouette,
+      rig.captured ? "#34d399" : "#4b3b34",
+      0
+    );
+  }
+
   // Aperture Rigs
   const nearestRig = getNearestRig();
   for (const rig of rigStates) {
