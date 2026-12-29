@@ -88,6 +88,8 @@ function loadLevel(index) {
   rigStates = level.rigs.map((r) => ({
     ...r,
     iris: 0.15,
+    focus: 0.25,
+    targetFocus: r.targetFocus ?? (0.35 + ((r.targetIris * 1.7) % 0.5)),
     captured: false,
     captureAnim: 0,
   }));
@@ -148,8 +150,9 @@ function attemptCapture() {
     return;
   }
 
-  const diff = Math.abs(rig.iris - rig.targetIris);
-  if (diff <= rig.tolerance) {
+  const irisDiff = Math.abs(rig.iris - rig.targetIris);
+  const focusDiff = Math.abs(rig.focus - rig.targetFocus);
+  if (irisDiff <= rig.tolerance && focusDiff <= rig.tolerance) {
     rig.captured = true;
     rig.captureAnim = 1.0;
     totalCapturesAllLevels += 1;
@@ -232,9 +235,20 @@ function updateHUD() {
 
   const nearest = getNearestRig();
   if (nearest) {
-    const sharp = Math.abs(nearest.iris - nearest.targetIris) <= nearest.tolerance;
-    hudIris.textContent = sharp ? "SHARP" : `${Math.round(nearest.iris * 100)}%`;
-    hudIris.style.color = sharp ? "#34d399" : "#f59e0b";
+    const err = Math.max(
+      Math.abs(nearest.iris - nearest.targetIris),
+      Math.abs(nearest.focus - nearest.targetFocus)
+    );
+    const sharp = err <= nearest.tolerance;
+    const partial = !sharp && err <= nearest.tolerance * 2.4;
+    const fStop = (1.4 + (1 - nearest.iris) * 14).toFixed(1);
+    const distM = (2 + nearest.focus * 28).toFixed(1);
+    hudIris.textContent = sharp
+      ? `f/${fStop} · ${distM}m [SHARP]`
+      : partial
+      ? `f/${fStop} · ${distM}m [PARTIAL]`
+      : `f/${fStop} · ${distM}m [BLUR]`;
+    hudIris.style.color = sharp ? "#34d399" : partial ? "#f59e0b" : "#f43f5e";
   } else {
     hudIris.textContent = "--";
     hudIris.style.color = "#8ea4b8";
@@ -253,15 +267,24 @@ function update(dt) {
     return;
   }
 
-  // Iris adjustment when near a rig
+  // Iris & Focus Distance adjustment when near a rig
   const nearestRig = getNearestRig();
   if (nearestRig && !nearestRig.captured) {
     let irisDelta = 0;
+    let focusDelta = 0;
     if (keys.has("KeyQ") || keys.has("BracketLeft")) irisDelta -= 0.55 * dt;
     if (keys.has("KeyE") || keys.has("BracketRight")) irisDelta += 0.55 * dt;
-    if (irisDelta !== 0) {
+    if (keys.has("KeyZ") || keys.has("Digit1")) focusDelta -= 0.55 * dt;
+    if (keys.has("KeyX") || keys.has("Digit2")) focusDelta += 0.55 * dt;
+
+    if (irisDelta !== 0 || focusDelta !== 0) {
       nearestRig.iris = Math.max(0.05, Math.min(0.95, nearestRig.iris + irisDelta));
-      const sharpness = 1 - Math.min(1, Math.abs(nearestRig.iris - nearestRig.targetIris) * 3);
+      nearestRig.focus = Math.max(0.05, Math.min(0.95, nearestRig.focus + focusDelta));
+      const err = Math.max(
+        Math.abs(nearestRig.iris - nearestRig.targetIris),
+        Math.abs(nearestRig.focus - nearestRig.targetFocus)
+      );
+      const sharpness = 1 - Math.min(1, err * 3);
       if (Math.random() < 0.25) sound.irisClick(sharpness);
     }
   }
@@ -607,7 +630,14 @@ function render() {
   const nearestRig = getNearestRig();
   for (const rig of rigStates) {
     const isNear = nearestRig && nearestRig.id === rig.id;
-    const sharp = Math.abs(rig.iris - rig.targetIris) <= rig.tolerance;
+    const err = Math.max(
+      Math.abs(rig.iris - rig.targetIris),
+      Math.abs(rig.focus - rig.targetFocus)
+    );
+    const sharp = err <= rig.tolerance;
+    const partial = !sharp && err <= rig.tolerance * 2.4;
+    const sharpnessPct = Math.max(0, Math.min(100, Math.round((1 - Math.min(1, err * 2.2)) * 100)));
+    const stateColor = rig.captured || sharp ? "#34d399" : partial ? "#f59e0b" : "#f43f5e";
 
     // Tripod & lens housing
     ctx.strokeStyle = rig.captured ? "#34d399" : isNear ? "#38bdf8" : "#64748b";
@@ -638,7 +668,7 @@ function render() {
     ctx.beginPath();
     ctx.arc(rig.x, rig.y, openRadius, 0, Math.PI * 2);
     ctx.clip();
-    const blurAmt = rig.captured ? 0 : Math.min(8, Math.abs(rig.iris - rig.targetIris) * 24);
+    const blurAmt = rig.captured ? 0 : Math.min(8, err * 24);
     drawSilhouetteShape(rig.x, rig.y, rig.silhouette, rig.captured ? "#34d399" : "#e2e8f0", blurAmt);
     ctx.restore();
 
@@ -658,18 +688,28 @@ function render() {
     }
     ctx.restore();
 
-    // Aperture size & interaction prompt
+    // Visual sharpness meter & 3-tier focus feedback when near
     if (isNear && !rig.captured) {
-      ctx.fillStyle = sharp ? "#34d399" : "#f59e0b";
-      ctx.font = "bold 12px Segoe UI, sans-serif";
+      const meterW = 110;
+      const meterX = rig.x - meterW / 2;
+      const meterY = rig.y - 52;
+      ctx.fillStyle = "rgba(11, 15, 20, 0.85)";
+      ctx.fillRect(meterX, meterY, meterW, 7);
+      ctx.fillStyle = stateColor;
+      ctx.fillRect(meterX, meterY, (meterW * sharpnessPct) / 100, 7);
+      ctx.strokeStyle = "rgba(255,255,255,0.2)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(meterX, meterY, meterW, 7);
+
+      const statusLabel = sharp
+        ? "PERFECTLY SHARP — [C] CAPTURE"
+        : partial
+        ? "PARTIALLY FOCUSED — [Q/E] Iris [Z/X] Focus"
+        : "BLURRED — [Q/E] Iris [Z/X] Focus";
+      ctx.fillStyle = stateColor;
+      ctx.font = "bold 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(
-        sharp
-          ? `IRIS ${Math.round(rig.iris * 100)}% [SHARP] — [C] CAPTURE`
-          : `IRIS ${Math.round(rig.iris * 100)}% — [Q / E] OPEN/CLOSE`,
-        rig.x,
-        rig.y - 36
-      );
+      ctx.fillText(statusLabel, rig.x, rig.y - 58);
     }
   }
 
